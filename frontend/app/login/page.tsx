@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { HowTo } from "@/components/HowTo";
 import { ApiError, ensureCsrf, errorText, login } from "@/lib/api";
 import type { Organization } from "@/lib/types";
 
@@ -45,7 +46,7 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-5">
+    <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center px-5 py-10">
       <div className="card px-6 py-7">
       <p className="eyebrow">INX internal</p>
       <h1 className="page-title mt-2">Knowledge Desk</h1>
@@ -99,6 +100,12 @@ export default function LoginPage() {
         </button>
       </form>
       </div>
+      <details className="card mt-4 px-6 py-4 text-left">
+        <summary className="cursor-pointer font-medium">How to use this app</summary>
+        <div className="mt-4">
+          <HowTo compact />
+        </div>
+      </details>
     </main>
   );
 }

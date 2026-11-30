@@ -110,7 +110,10 @@ function UploadForm() {
     <div className="max-w-2xl">
       <p className="text-xs uppercase tracking-[0.16em] text-[var(--teal)]">Chat history</p>
       <h1 className="text-4xl">Upload chat history</h1>
-      <p className="mt-2 text-[var(--muted)]">Create a project or choose one you already have, then add the chat as Markdown files.</p>
+      <p className="mt-2 text-[var(--muted)]">
+        Create a project or choose one you already have, then add the chat as a .md file.
+        Open How to use in the sidebar if you still need to save the chat from ChatGPT or Claude.
+      </p>
       {error ? <p className="mt-4 rounded-xl bg-[#f8e6e1] px-3 py-2 text-sm text-[var(--clay)]">{error}</p> : null}
       {message ? <p className="mt-4 rounded-xl bg-[#e5f4ef] px-3 py-2 text-sm text-[var(--teal)]">{message}</p> : null}
       <form className="mt-6 space-y-4 rounded-2xl border border-[var(--line)] bg-[var(--paper-strong)] p-5" onSubmit={onSubmit}>

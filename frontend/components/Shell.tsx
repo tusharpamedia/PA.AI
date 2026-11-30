@@ -61,6 +61,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
         <nav className="px-3 text-sm text-[#d5ebe6]">
           <Link className={`nav-link ${pathname === "/projects" ? "nav-link-active" : ""}`} href="/projects">Projects</Link>
+          <Link className={`nav-link ${pathname === "/guide" ? "nav-link-active" : ""}`} href="/guide">How to use</Link>
           <Link className={`nav-link ${pathname.startsWith("/upload") ? "nav-link-active" : ""}`} href="/upload">Upload chat history</Link>
           <Link className={`nav-link ${pathname === "/projects/new" ? "nav-link-active" : ""}`} href="/projects/new">New project</Link>
           {user && user.role !== "normal" ? (
