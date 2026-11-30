@@ -52,7 +52,7 @@ cd backend
 python manage.py createsuperuser
 ```
 
-Open admin at `http://127.0.0.1:8000/admin/` after the backend is running. Add more users there, then add them to a project by username.
+Open Django admin from the sidebar after you sign in. That link stays on this site. While developing, the API is also at `http://127.0.0.1:8000/admin/` on the machine running the backend. Add more users there, then add them to a project by username.
 
 ## Run
 
@@ -68,7 +68,7 @@ This starts the API and the frontend. The API process starts the summary worker.
 
 ## What the demo covers
 
-1. Upload one or more `.md` or `.markdown` files into a project.
+1. Import a conversation as `.md`, `.markdown`, `.txt`, pasted text, or a ChatGPT or Claude `.json` export. The app stores it as ordered Markdown.
 2. The original Markdown is stored in Postgres, including headings, lists, code, and line breaks.
 3. The worker splits the file into passages and asks the selected model for a structured summary.
 4. Keyword search returns snippets and line links.

@@ -70,9 +70,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {user && user.role !== "normal" ? (
             <Link className={`nav-link ${pathname === "/analytics" ? "nav-link-active" : ""}`} href="/analytics">Analytics</Link>
           ) : null}
-          {user && user.role !== "normal" ? (
-            <a className="nav-link" href="http://127.0.0.1:8000/admin/">Django admin</a>
-          ) : null}
         </nav>
         {user ? (
           <div className="mt-auto hidden px-4 py-5 md:block">

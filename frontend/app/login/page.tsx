@@ -101,7 +101,7 @@ export default function LoginPage() {
       </form>
       </div>
       <details className="card mt-4 px-6 py-4 text-left">
-        <summary className="cursor-pointer font-medium">How to use this app</summary>
+        <summary className="cursor-pointer font-medium">How to import a conversation</summary>
         <div className="mt-4">
           <HowTo compact />
         </div>

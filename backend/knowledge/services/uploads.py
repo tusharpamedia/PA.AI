@@ -7,17 +7,20 @@ from django.db import IntegrityError, transaction
 from rest_framework.exceptions import ValidationError
 
 from knowledge.models import Document, ProcessingJob
+from knowledge.services.conversation import normalize_import
 
 logger = logging.getLogger(__name__)
 
-ALLOWED_EXTENSIONS = {".md", ".markdown"}
+ALLOWED_EXTENSIONS = {".md", ".markdown", ".txt", ".json"}
 
 
-def decode_markdown_upload(uploaded) -> tuple[str, str]:
+def decode_markdown_upload(uploaded) -> list[tuple[str, str]]:
     filename = Path(uploaded.name or "").name
     extension = Path(filename).suffix.lower()
     if extension not in ALLOWED_EXTENSIONS:
-        raise ValidationError({"files": [f"{filename or 'file'} must be a .md or .markdown file."]})
+        raise ValidationError(
+            {"files": [f"{filename or 'file'} must be a .md, .markdown, .txt, or .json file."]}
+        )
     if len(filename) > 255:
         raise ValidationError({"files": [f"{filename} is longer than 255 characters."]})
     raw = uploaded.read()
@@ -25,18 +28,24 @@ def decode_markdown_upload(uploaded) -> tuple[str, str]:
         raise ValidationError({"files": [f"{filename} could not be read."]})
     if len(raw) > settings.MAX_UPLOAD_BYTES:
         raise ValidationError(
-            {"files": [f"{filename} is larger than {settings.MAX_UPLOAD_BYTES} bytes."]}
+            {"files": [f"{filename} is larger than {settings.MAX_UPLOAD_BYTES // 1000} KB. Split the conversation and import it in smaller parts."]}
         )
     if b"\x00" in raw:
-        raise ValidationError({"files": [f"{filename} is not valid UTF-8 Markdown."]})
+        raise ValidationError({"files": [f"{filename} is not a text conversation. Upload Markdown, text, or a JSON export."]})
     try:
         text = bytes(raw).decode("utf-8-sig")
     except UnicodeDecodeError as exc:
-        raise ValidationError({"files": [f"{filename} is not valid UTF-8 Markdown."]}) from exc
+        raise ValidationError(
+            {"files": [f"{filename} is not UTF-8 text. In TextEdit, choose Format → Make Plain Text, then save it again."]}
+        ) from exc
     text = text.replace("\r\n", "\n").replace("\r", "\n")
     if text.strip() == "":
         raise ValidationError({"files": [f"{filename} is empty."]})
-    return filename, text
+    documents = normalize_import(filename, text, max_documents=settings.MAX_UPLOAD_FILES)
+    for prepared_name, _prepared_text in documents:
+        if len(prepared_name) > 255:
+            raise ValidationError({"files": [f"{prepared_name} is longer than 255 characters."]})
+    return documents
 
 
 def content_hash(text: str) -> str:
@@ -45,10 +54,16 @@ def content_hash(text: str) -> str:
 
 def store_documents(project, user, uploads, provider: str = "anthropic") -> tuple[bool, list[dict]]:
     if not uploads:
-        raise ValidationError({"files": ["Choose at least one Markdown file."]})
+        raise ValidationError({"files": ["Add a conversation file or paste a conversation."]})
     if len(uploads) > settings.MAX_UPLOAD_FILES:
         raise ValidationError({"files": [f"Upload at most {settings.MAX_UPLOAD_FILES} files at once."]})
-    decoded = [decode_markdown_upload(item) for item in uploads]
+    decoded = []
+    for item in uploads:
+        decoded.extend(decode_markdown_upload(item))
+    if len(decoded) > settings.MAX_UPLOAD_FILES:
+        raise ValidationError(
+            {"files": [f"That import contains {len(decoded)} conversations. Keep at most {settings.MAX_UPLOAD_FILES}."]}
+        )
     results = []
     created_any = False
     for filename, text in decoded:

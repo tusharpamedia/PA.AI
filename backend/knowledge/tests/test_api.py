@@ -143,7 +143,7 @@ class KnowledgeApiTests(TestCase):
         other_project = self.create_project(self.other_client, "Other")["id"]
         bad = self.owner_client.post(
             f"/api/projects/{project_id}/documents/",
-            {"files": SimpleUploadedFile("notes.txt", b"hello", content_type="text/plain")},
+            {"files": SimpleUploadedFile("notes.pdf", b"hello", content_type="application/pdf")},
             format="multipart",
         )
         self.assertEqual(bad.status_code, 400)
