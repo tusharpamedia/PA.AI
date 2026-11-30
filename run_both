@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Start the API and the Next.js frontend.
+# The API starts the summary worker. Ctrl-C stops the API, the worker, and the frontend.
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PYTHON="$ROOT/.venv/bin/python"
+
+if [[ ! -x "$PYTHON" ]]; then
+  echo "Missing virtualenv at $ROOT/.venv" >&2
+  echo "From paAI: python3 -m venv .venv && source .venv/bin/activate && pip install -r backend/requirements.txt" >&2
+  exit 1
+fi
+
+pids=()
+stopping=0
+
+cleanup() {
+  if [[ "$stopping" -eq 1 ]]; then
+    return
+  fi
+  stopping=1
+  local pid
+  for pid in "${pids[@]+"${pids[@]}"}"; do
+    if kill -0 "$pid" 2>/dev/null; then
+      kill "$pid" 2>/dev/null || true
+      pkill -P "$pid" 2>/dev/null || true
+    fi
+  done
+  wait 2>/dev/null || true
+}
+
+trap cleanup EXIT INT TERM
+
+echo "Backend  http://127.0.0.1:8000"
+echo "Worker   starts with the backend"
+echo "Frontend http://localhost:3000"
+echo "Model    Claude Sonnet 5"
+echo "Ctrl-C stops the backend, summary worker, and frontend."
+
+(
+  cd "$ROOT/backend"
+  exec "$PYTHON" manage.py runserver 127.0.0.1:8000
+) &
+backend_pid=$!
+pids+=($backend_pid)
+
+(
+  cd "$ROOT/frontend"
+  exec npm run dev
+) &
+pids+=($!)
+
+wait "$backend_pid" || true

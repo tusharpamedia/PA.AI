@@ -1,0 +1,143 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --paper: #f4f1ea;
+  --paper-strong: #fffcf7;
+  --ink: #14211c;
+  --muted: #5c6b64;
+  --line: #e4ddd2;
+  --teal: #0c6b5c;
+  --teal-deep: #0e1c19;
+  --clay: #a33b2b;
+  --gold: #8a6420;
+  --shadow: 0 18px 40px rgba(20, 33, 28, 0.06);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(900px 420px at 100% -8%, rgba(12, 107, 92, 0.14), transparent 60%),
+    radial-gradient(700px 360px at -8% 0%, rgba(168, 132, 64, 0.1), transparent 55%),
+    var(--paper);
+  color: var(--ink);
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+}
+
+h1, h2, h3 {
+  font-family: "Iowan Old Style", Palatino, Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+a {
+  color: inherit;
+}
+
+button, input, textarea, select {
+  font: inherit;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: #c9ebe4;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  margin-top: 0.2rem;
+  border-radius: 0.85rem;
+  padding: 0.6rem 0.8rem;
+  color: #d7ebe6;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.nav-link:hover,
+.nav-link-active {
+  background: rgba(255, 255, 255, 0.12);
+  color: white;
+}
+
+.card {
+  border: 1px solid var(--line);
+  border-radius: 1.15rem;
+  background: var(--paper-strong);
+  box-shadow: var(--shadow);
+}
+
+.eyebrow {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--teal);
+}
+
+.page-title {
+  font-size: clamp(2rem, 4vw, 2.7rem);
+  line-height: 1.05;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.9rem;
+  padding: 0.55rem 0.95rem;
+  font-size: 0.95rem;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.btn:hover {
+  filter: brightness(1.05);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.btn-primary {
+  background: linear-gradient(180deg, #14887a, #0c6b5c);
+  color: white;
+  box-shadow: 0 8px 18px rgba(12, 107, 92, 0.22);
+}
+
+.btn-ink {
+  background: #17241f;
+  color: white;
+}
+
+.field {
+  width: 100%;
+  border-radius: 0.9rem;
+  border: 1px solid var(--line);
+  background: white;
+  padding: 0.6rem 0.75rem;
+}
+
+main a.rounded-2xl,
+main section.rounded-2xl,
+main form.rounded-2xl {
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+main a.rounded-2xl:hover {
+  transform: translateY(-2px);
+  border-color: #c9ddd6;
+  box-shadow: 0 18px 36px rgba(20, 33, 28, 0.08);
+}
