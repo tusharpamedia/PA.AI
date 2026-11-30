@@ -36,6 +36,12 @@ export function errorText(error: unknown, fallback: string) {
   return fallback;
 }
 
+let organizationHeader = "";
+
+export function setOrganizationHeader(value: string) {
+  organizationHeader = value === "PA" || value === "HOMMEA" ? value : "";
+}
+
 function csrfToken(): string | null {
   if (typeof document === "undefined") return null;
   const parts = document.cookie.split(";").map((part) => part.trim());
@@ -61,10 +67,23 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     const token = csrfToken();
     if (token) headers.set("X-CSRFToken", token);
   }
+  if (organizationHeader) headers.set("X-Organization", organizationHeader);
   const response = await fetch(path, { ...init, headers, credentials: "include", cache: "no-store" });
   if (response.status === 204) return undefined as T;
   const text = await response.text();
-  const data = text ? JSON.parse(text) : {};
+  let data: { detail?: string; errors?: Record<string, string[] | string> } = {};
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      throw new ApiError(
+        response.status,
+        response.status >= 500
+          ? "The desk is waking up. Wait a moment and try again."
+          : "The desk sent a response that could not be read.",
+      );
+    }
+  }
   if (!response.ok) {
     throw new ApiError(response.status, data.detail || response.statusText || "Request failed.", data.errors || {});
   }
@@ -101,8 +120,15 @@ export function logout() {
   return api<{ detail: string }>("/api/auth/logout", { method: "POST" });
 }
 
-export function users() {
-  return api<Page<User>>("/api/users");
+export async function users() {
+  const collected: User[] = [];
+  let next: string | null = "/api/users?page_size=100";
+  while (next) {
+    const page: Page<User> = await api<Page<User>>(next);
+    collected.push(...(page.results || []));
+    next = page.next ? (page.next.startsWith("?") ? `/api/users${page.next}` : page.next) : null;
+  }
+  return collected;
 }
 
 export function createUser(body: {

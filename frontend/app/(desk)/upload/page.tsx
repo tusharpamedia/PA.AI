@@ -3,6 +3,7 @@
 import { DragEvent, FormEvent, Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useOrganizationScope } from "@/components/Shell";
 import { createProject, errorText, projects, uploadDocuments } from "@/lib/api";
 import { MAX_IMPORT_BYTES, MAX_IMPORT_FILES, prepareImport, type PreparedConversation } from "@/lib/conversation";
 import type { Project } from "@/lib/types";
@@ -22,6 +23,7 @@ export default function UploadPage() {
 
 function UploadForm() {
   const params = useSearchParams();
+  const scope = useOrganizationScope();
   const requested = Number(params.get("project"));
   const [items, setItems] = useState<Project[] | null>(null);
   const [projectId, setProjectId] = useState("");
@@ -48,7 +50,7 @@ function UploadForm() {
         const text = errorText(caught, "Projects could not be loaded.");
         setError(text === "Internal Server Error" ? "Projects could not be loaded." : text);
       });
-  }, [requested]);
+  }, [requested, scope]);
 
   function addDrafts(prepared: PreparedConversation[]) {
     setDrafts((current) => [...current, ...withUniqueNames(current, prepared)]);

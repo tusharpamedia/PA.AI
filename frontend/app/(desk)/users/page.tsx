@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useCurrentUser } from "@/components/Shell";
+import { useCurrentUser, useOrganizationScope } from "@/components/Shell";
 import { createUser, deleteUser, errorText, updateUser, users } from "@/lib/api";
 import type { DashboardRole, Organization, User } from "@/lib/types";
 
@@ -18,6 +18,7 @@ const roleLabel: Record<DashboardRole, string> = {
 export default function UsersPage() {
   const router = useRouter();
   const actor = useCurrentUser();
+  const scope = useOrganizationScope();
   const [current, setCurrent] = useState<User | null>(null);
   const [items, setItems] = useState<User[] | null>(null);
   const [username, setUsername] = useState("");
@@ -29,8 +30,8 @@ export default function UsersPage() {
   const [message, setMessage] = useState("");
 
   async function load(actor: User) {
-    const page = await users();
-    setItems(page.results);
+    const list = await users();
+    setItems(list);
     setCurrent(actor);
   }
 
@@ -40,8 +41,17 @@ export default function UsersPage() {
       router.replace("/projects");
       return;
     }
-    load(actor).catch((caught) => setError(errorText(caught, "Users could not be loaded.")));
-  }, [actor, router]);
+    let cancelled = false;
+    setCurrent(actor);
+    setItems(null);
+    setError("");
+    load(actor).catch((caught) => {
+      if (!cancelled) setError(errorText(caught, "Users could not be loaded."));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [actor, router, scope]);
 
   function canEdit(person: User) {
     if (!current) return false;
@@ -90,10 +100,19 @@ export default function UsersPage() {
       <h1 className="page-title">Users</h1>
       <p className="mt-2 max-w-2xl text-[var(--muted)]">
         {current?.role === "super_admin"
-          ? "You see people in PA and HOMMEA. Open Edit to change a person’s name, password, role, organization, or active status, then save."
-          : `You see people in ${current?.organization || "your organization"}. You can edit normal users.`}
+          ? scope
+            ? `Showing people in ${scope}. Choose Both organizations in the sidebar to see PA and HOMMEA together.`
+            : "Showing people in PA and HOMMEA. Use the sidebar to look at one organization."
+          : current?.organization
+            ? `You belong to ${current.organization}. This list is only people in ${current.organization}.`
+            : "Your account is not assigned to PA or HOMMEA yet, so there is no one to show. A super admin needs to assign your organization."}
       </p>
-      {error ? <p className="mt-4 rounded-xl bg-[#f8e6e1] px-3 py-2 text-sm text-[var(--clay)]">{error}</p> : null}
+      {error ? (
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-[#f8e6e1] px-3 py-2 text-sm text-[var(--clay)]">
+          <p>{error}</p>
+          {current ? <button className="btn" type="button" onClick={() => load(current).catch((caught) => setError(errorText(caught, "Users could not be loaded.")))}>Try again</button> : null}
+        </div>
+      ) : null}
       {message ? <p className="mt-4 rounded-xl bg-[#e5f4ef] px-3 py-2 text-sm text-[var(--teal)]">{message}</p> : null}
 
       <form className="card mt-6 grid gap-4 p-5 md:grid-cols-2" onSubmit={onCreate}>
@@ -134,6 +153,13 @@ export default function UsersPage() {
       </form>
 
       {items === null && !error ? <p className="mt-6 text-[var(--muted)]">Loading users…</p> : null}
+      {items && items.length === 0 ? (
+        <p className="mt-6 rounded-2xl border border-dashed border-[var(--line)] p-6 text-[var(--muted)]">
+          {current?.role === "admin" && !current.organization
+            ? "No organization is assigned to your account."
+            : `No users in ${scope || current?.organization || "this view"} yet.`}
+        </p>
+      ) : null}
       <ul className="mt-6 space-y-3">
         {items?.map((person) => (
           <li key={person.id} className="card px-4 py-4">

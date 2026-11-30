@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import { AnswerPoints } from "@/components/AnswerText";
-import { useAiSettings, useCurrentUser } from "@/components/Shell";
+import { useAiSettings, useCurrentUser, useOrganizationScope } from "@/components/Shell";
 import { askProjects, errorText, processingFeed, projects } from "@/lib/api";
 import type { Answer, ProcessingItem, Project } from "@/lib/types";
 
@@ -21,20 +21,21 @@ export default function ProjectsPage() {
   })();
   const [uploads, setUploads] = useState<ProcessingItem[] | null>(null);
   const user = useCurrentUser();
+  const scope = useOrganizationScope();
   const isAdmin = user?.role === "admin" || user?.role === "super_admin";
 
   useEffect(() => {
     projects()
       .then((page) => setItems(page.results))
       .catch((caught) => setError(errorText(caught, "Projects could not be loaded.")));
-  }, []);
+  }, [scope]);
 
   useEffect(() => {
     if (!isAdmin) return;
     processingFeed()
       .then((page) => setUploads(page.results))
       .catch(() => setUploads([]));
-  }, [isAdmin]);
+  }, [isAdmin, scope]);
 
   async function onAsk(event: FormEvent) {
     event.preventDefault();
@@ -115,8 +116,10 @@ export default function ProjectsPage() {
           <h2 className="text-xl">Activity</h2>
           <p className="mt-1 text-sm text-[var(--muted)]">
             {user?.role === "super_admin"
-              ? "Who in PA and HOMMEA uploaded each file, and when."
-              : "Who in your organization uploaded each file, and when."}
+              ? scope
+                ? `Who in ${scope} uploaded each file, and when.`
+                : "Who in PA and HOMMEA uploaded each file, and when."
+              : `Who in ${user?.organization || "your organization"} uploaded each file, and when.`}
           </p>
           {uploads === null ? <p className="mt-3 text-sm text-[var(--muted)]">Loading uploads…</p> : null}
           {uploads && uploads.length === 0 ? <p className="mt-3 text-sm text-[var(--muted)]">No files uploaded yet.</p> : null}

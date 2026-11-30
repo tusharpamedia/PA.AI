@@ -20,7 +20,7 @@ from knowledge.access import (
     require_owner,
 )
 from knowledge.models import Document, DocumentSummary, Project, ProjectMembership, SummaryReview, UsageEvent
-from knowledge.organizations import ORGANIZATIONS, clear_organization, organization_of, set_organization
+from knowledge.organizations import ORGANIZATIONS, active_scope, clear_organization, organization_of, set_organization
 from knowledge.roles import ADMIN, NORMAL, SUPER_ADMIN, apply_dashboard_role, dashboard_role, is_operator
 from knowledge.pagination import RelativePageNumberPagination
 from knowledge.retrieval import get_retriever
@@ -120,9 +120,13 @@ class UserListView(PageMixin, APIView):
     def get(self, request):
         require_operator(request.user)
         queryset = get_user_model().objects.select_related("desk_profile").order_by("username", "id")
-        if dashboard_role(request.user) == ADMIN:
-            organization = organization_of(request.user)
-            queryset = queryset.filter(desk_profile__organization=organization) if organization else queryset.none()
+        scope = active_scope()
+        if scope == "":
+            queryset = queryset.none()
+        elif scope:
+            queryset = queryset.filter(desk_profile__organization=scope)
+        elif dashboard_role(request.user) == ADMIN:
+            queryset = queryset.none()
         return self.paginate(request, queryset, UserSerializer, {"request": request})
 
     def post(self, request):
@@ -320,8 +324,11 @@ class MemberDetailView(APIView):
 class ProcessingFeedView(APIView):
     def get(self, request):
         documents = Document.objects.filter(project__in=accessible_projects(request.user))
-        if dashboard_role(request.user) == ADMIN:
-            documents = documents.filter(uploader__desk_profile__organization=organization_of(request.user))
+        scope = active_scope()
+        if scope == "":
+            documents = documents.none()
+        elif scope:
+            documents = documents.filter(uploader__desk_profile__organization=scope)
         documents = documents.select_related("project", "uploader__desk_profile").defer("markdown_text").order_by("-updated_at", "-id")[:40]
         return Response(
             {

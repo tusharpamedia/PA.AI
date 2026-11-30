@@ -577,6 +577,22 @@ class DashboardRoleTests(TestCase):
         everyone = {item["username"] for item in self.super_client.get("/api/users/").json()["results"]}
         self.assertIn("home-user", everyone)
         self.assertIn("owner", everyone)
+        pa_only = {item["username"] for item in self.super_client.get("/api/users/?organization=PA").json()["results"]}
+        self.assertIn("owner", pa_only)
+        self.assertIn("desk-admin", pa_only)
+        self.assertNotIn("home-user", pa_only)
+        home_only = {
+            item["username"]
+            for item in self.super_client.get("/api/users/", HTTP_X_ORGANIZATION="HOMMEA").json()["results"]
+        }
+        self.assertIn("home-user", home_only)
+        self.assertNotIn("owner", home_only)
+        pa_projects = {item["name"] for item in self.super_client.get("/api/projects/?organization=PA").json()["results"]}
+        self.assertIn("PA work", pa_projects)
+        self.assertNotIn("HOMMEA work", pa_projects)
+        widened = {item["username"] for item in self.admin_client.get("/api/users/?organization=HOMMEA").json()["results"]}
+        self.assertNotIn("home-user", widened)
+        self.assertIn("owner", widened)
         both = {item["filename"] for item in self.super_client.get("/api/processing/").json()["results"]}
         self.assertEqual(both, {"chat.md", "pa-chat.md"})
 

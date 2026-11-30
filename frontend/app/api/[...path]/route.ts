@@ -39,7 +39,23 @@ async function proxy(request: NextRequest, context: Context) {
   if (request.method !== "GET" && request.method !== "HEAD") {
     init.body = new Uint8Array(await request.arrayBuffer());
   }
-  const response = await fetch(target, init);
+  let response: Response | null = null;
+  const attempts = request.method === "GET" || request.method === "HEAD" ? 3 : 1;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    try {
+      response = await fetch(target, init);
+      if (response.status < 500 || attempt === attempts - 1) break;
+    } catch {
+      response = null;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+  }
+  if (!response) {
+    return Response.json(
+      { detail: "The desk is waking up. Wait a moment and try again.", errors: {} },
+      { status: 503 },
+    );
+  }
   const outgoing = new Headers();
   response.headers.forEach((value, key) => {
     const lower = key.toLowerCase();
@@ -54,6 +70,13 @@ async function proxy(request: NextRequest, context: Context) {
   }
   const status = response.status;
   const body = status === 204 || status === 205 || status === 304 ? null : await response.arrayBuffer();
+  const contentType = response.headers.get("content-type") || "";
+  if (status >= 500 && !contentType.includes("json")) {
+    return Response.json(
+      { detail: "The desk is waking up. Wait a moment and try again.", errors: {} },
+      { status: 503 },
+    );
+  }
   return new Response(body, {
     status,
     headers: outgoing,

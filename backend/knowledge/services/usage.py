@@ -10,7 +10,7 @@ from django.db.models.functions import TruncDate
 from django.utils import timezone
 
 from knowledge.models import Document, ProcessingJob, UsageEvent
-from knowledge.organizations import organization_of
+from knowledge.organizations import active_scope, organization_of
 from knowledge.roles import ADMIN, SUPER_ADMIN, dashboard_role
 from knowledge.services.ai import usage_totals
 
@@ -55,11 +55,17 @@ def analytics_payload(actor, days: int = 30) -> dict:
     events = UsageEvent.objects.filter(created_at__gte=since)
     documents = Document.objects.filter(uploaded_at__gte=since)
     jobs = ProcessingJob.objects.filter(created_at__gte=since)
+    scope = active_scope()
     if dashboard_role(actor) == ADMIN:
-        organization = organization_of(actor)
-        events = events.filter(organization=organization)
-        documents = documents.filter(uploader__desk_profile__organization=organization)
-        jobs = jobs.filter(document__uploader__desk_profile__organization=organization)
+        scope = organization_of(actor) or ""
+    if scope == "":
+        events = events.none()
+        documents = documents.none()
+        jobs = jobs.none()
+    elif scope:
+        events = events.filter(organization=scope)
+        documents = documents.filter(uploader__desk_profile__organization=scope)
+        jobs = jobs.filter(document__uploader__desk_profile__organization=scope)
     elif dashboard_role(actor) != SUPER_ADMIN:
         events = events.none()
         documents = documents.none()
@@ -139,7 +145,7 @@ def analytics_payload(actor, days: int = 30) -> dict:
 
     return {
         "window_days": days,
-        "scope": "both organizations" if dashboard_role(actor) == SUPER_ADMIN else organization_of(actor) or "your organization",
+        "scope": scope or ("both organizations" if dashboard_role(actor) == SUPER_ADMIN else "your organization"),
         "model": settings.ANTHROPIC_MODEL,
         "totals": {
             "events": totals["events"] or 0,

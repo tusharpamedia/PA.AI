@@ -2,7 +2,7 @@ from django.db.models import Q
 from rest_framework.exceptions import NotFound, PermissionDenied
 
 from knowledge.models import Document, Project
-from knowledge.organizations import organization_of
+from knowledge.organizations import active_scope, organization_of
 from knowledge.roles import is_operator
 
 
@@ -10,7 +10,13 @@ def accessible_projects(user):
     if not user.is_authenticated:
         return Project.objects.none()
     if user.is_superuser:
-        return Project.objects.all()
+        scope = active_scope()
+        if scope == "":
+            return Project.objects.none()
+        queryset = Project.objects.all()
+        if scope:
+            queryset = queryset.filter(owner__desk_profile__organization=scope)
+        return queryset
     if user.is_staff:
         organization = organization_of(user)
         if not organization:

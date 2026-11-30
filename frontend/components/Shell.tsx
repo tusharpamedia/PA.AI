@@ -2,12 +2,15 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, useContext, useEffect, useRef, useState } from "react";
-import { aiProvider, ApiError, logout, me, processingFeed } from "@/lib/api";
-import type { AiProviderSettings, ProcessingItem, User } from "@/lib/types";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { aiProvider, ApiError, logout, me, processingFeed, setOrganizationHeader } from "@/lib/api";
+import type { AiProviderSettings, Organization, ProcessingItem, User } from "@/lib/types";
 
 const AiSettingsContext = createContext<AiProviderSettings | null>(null);
 const CurrentUserContext = createContext<User | null>(null);
+const OrganizationScopeContext = createContext<"" | Organization>("");
+
+export type OrganizationScope = "" | Organization;
 
 export function useAiSettings() {
   return useContext(AiSettingsContext);
@@ -17,12 +20,26 @@ export function useCurrentUser() {
   return useContext(CurrentUserContext);
 }
 
+export function useOrganizationScope() {
+  return useContext(OrganizationScopeContext);
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const [user, setUser] = useState<User | null>(null);
   const [failed, setFailed] = useState("");
   const [ai, setAi] = useState<AiProviderSettings | null>(null);
+  const [scope, setScope] = useState<OrganizationScope>("");
+
+  useLayoutEffect(() => {
+    const saved = sessionStorage.getItem("paai-org");
+    if (saved === "PA" || saved === "HOMMEA") setScope(saved);
+  }, []);
+
+  if (typeof window !== "undefined") {
+    setOrganizationHeader(user?.role === "super_admin" ? scope : "");
+  }
 
   useEffect(() => {
     me().then(setUser).catch((error: unknown) => {
@@ -71,12 +88,39 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link className={`nav-link ${pathname === "/analytics" ? "nav-link-active" : ""}`} href="/analytics">Analytics</Link>
           ) : null}
         </nav>
+        {user?.role === "super_admin" ? (
+          <label className="mx-4 mb-4 block text-xs text-[#d5ebe6]">
+            Show data for
+            <select
+              className="mt-1 w-full rounded-xl border border-white/15 bg-white px-2 py-2 text-sm text-[#17241f]"
+              value={scope}
+              onChange={(event) => {
+                const next = event.target.value === "PA" || event.target.value === "HOMMEA" ? event.target.value : "";
+                setScope(next);
+                sessionStorage.setItem("paai-org", next);
+                setOrganizationHeader(next);
+              }}
+            >
+              <option value="">Both organizations</option>
+              <option value="PA">PA</option>
+              <option value="HOMMEA">HOMMEA</option>
+            </select>
+          </label>
+        ) : null}
+        {user?.role === "admin" ? (
+          <p className="mx-4 mb-4 rounded-xl border border-white/10 px-3 py-2 text-xs text-[#d5ebe6]">
+            Your organization
+            <span className="mt-1 block text-sm font-medium text-white">{user.organization || "Not assigned yet"}</span>
+          </p>
+        ) : null}
         {user ? (
           <div className="mt-auto hidden px-4 py-5 md:block">
             <div className="rounded-2xl border border-white/10 bg-black/15 px-3 py-3">
               <p className="text-sm font-medium">{user.username}</p>
               <p className="mt-1 text-xs capitalize text-[#9ec7c0]">{user.role.replace("_", " ")}</p>
-              <p className="text-xs text-[#9ec7c0]">{user.organization || (user.role === "super_admin" ? "PA and HOMMEA" : "")}</p>
+              <p className="text-xs text-[#9ec7c0]">
+                {user.role === "super_admin" ? (scope ? scope : "PA and HOMMEA") : user.organization || "No organization"}
+              </p>
               <button className="mt-3 text-sm text-[#d5ebe6] underline-offset-4 hover:underline" onClick={onLogout}>
                 Log out
               </button>
@@ -85,10 +129,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         ) : null}
       </aside>
       <main className="px-4 py-6 md:px-10 md:py-8">
-        {failed ? <p className="mb-4 rounded-lg bg-[#f6e4dc] px-3 py-2 text-[var(--clay)]">{failed}</p> : null}
-        {user ? <ProcessingWatcher /> : null}
         <CurrentUserContext.Provider value={user}>
-          <AiSettingsContext.Provider value={ai}>{children}</AiSettingsContext.Provider>
+          <OrganizationScopeContext.Provider value={user?.role === "super_admin" ? scope : user?.role === "admin" ? user.organization || "" : ""}>
+            <AiSettingsContext.Provider value={ai}>
+              {failed ? <p className="mb-4 rounded-lg bg-[#f6e4dc] px-3 py-2 text-[var(--clay)]">{failed}</p> : null}
+              {user ? <ProcessingWatcher /> : null}
+              {children}
+            </AiSettingsContext.Provider>
+          </OrganizationScopeContext.Provider>
         </CurrentUserContext.Provider>
       </main>
     </div>
@@ -98,6 +146,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 type Notice = { key: string; text: string; tone: "done" | "failed" };
 
 function ProcessingWatcher() {
+  const scope = useOrganizationScope();
   const seen = useRef<Map<number, ProcessingItem["processing_status"]> | null>(null);
   const [active, setActive] = useState<ProcessingItem[]>([]);
   const [notices, setNotices] = useState<Notice[]>([]);
@@ -159,7 +208,7 @@ function ProcessingWatcher() {
       stop = true;
       window.clearTimeout(timer);
     };
-  }, []);
+  }, [scope]);
 
   if (!active.length && !notices.length) return null;
 

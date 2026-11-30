@@ -3,12 +3,13 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { analytics, errorText } from "@/lib/api";
-import { useCurrentUser } from "@/components/Shell";
+import { useCurrentUser, useOrganizationScope } from "@/components/Shell";
 import type { AnalyticsReport } from "@/lib/types";
 
 export default function AnalyticsPage() {
   const router = useRouter();
   const user = useCurrentUser();
+  const scope = useOrganizationScope();
   const [report, setReport] = useState<AnalyticsReport | null>(null);
   const [error, setError] = useState("");
 
@@ -21,7 +22,7 @@ export default function AnalyticsPage() {
     analytics()
       .then(setReport)
       .catch((caught) => setError(errorText(caught, "Analytics could not be loaded.")));
-  }, [router, user]);
+  }, [router, user, scope]);
 
   return (
     <div className="space-y-6">
