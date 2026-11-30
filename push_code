@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Commit local frontend or backend changes and push them to GitHub.
+# Render deploys production when this branch is main.
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$ROOT"
+
+if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  echo "This folder is not a git repository." >&2
+  exit 1
+fi
+
+branch="$(git rev-parse --abbrev-ref HEAD)"
+if [[ "$branch" == "HEAD" ]]; then
+  echo "You are not on a branch. Check out main, then run ./push_code again." >&2
+  exit 1
+fi
+
+message="${*:-Update the Knowledge Desk.}"
+
+git add -A
+git reset -q HEAD -- .env .env.local .env.production 2>/dev/null || true
+
+if git diff --cached --name-only | grep -E '(^|/)\.env($|\.)' >/dev/null; then
+  echo "Refusing to commit an env file. .env stays on this machine." >&2
+  exit 1
+fi
+
+if git diff --cached --quiet; then
+  echo "No new changes to commit."
+else
+  git commit -m "$message"
+fi
+
+git push -u origin HEAD
+
+if [[ "$branch" == "main" ]]; then
+  echo "Pushed main. Render will update production from this commit."
+  echo "Web app  https://pa-ai-web.onrender.com"
+  echo "API      https://pa-ai-5ohf.onrender.com"
+else
+  echo "Pushed $branch. Production updates only when main is pushed."
+fi
