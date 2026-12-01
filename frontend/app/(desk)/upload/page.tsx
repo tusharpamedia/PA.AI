@@ -36,6 +36,16 @@ function UploadForm() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [slow, setSlow] = useState(false);
+
+  useEffect(() => {
+    if (!busy) {
+      setSlow(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setSlow(true), 8000);
+    return () => window.clearTimeout(timer);
+  }, [busy]);
 
   useEffect(() => {
     projects()
@@ -313,6 +323,11 @@ function UploadForm() {
         <button className="btn btn-primary" type="submit" disabled={busy || !projectId || drafts.length === 0 || tooMany}>
           {busy ? "Importing…" : projectId === NEW_PROJECT ? "Create project and import" : "Import and summarize"}
         </button>
+        {slow ? (
+          <p className="text-sm text-[var(--muted)]">
+            This conversation is short. The wait is the free server waking up, not the length of the chat. Saving it does not send the whole chat to the model first.
+          </p>
+        ) : null}
       </form>
     </div>
   );

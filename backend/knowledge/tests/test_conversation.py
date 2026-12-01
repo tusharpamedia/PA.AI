@@ -1,14 +1,22 @@
 import json
 
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import SimpleTestCase, override_settings
+from django.test import RequestFactory, SimpleTestCase, override_settings
 from rest_framework.exceptions import ValidationError
 
 from knowledge.services.uploads import decode_markdown_upload
+from knowledge.views import HealthView
 
 
 def uploaded(name: str, content: str):
     return SimpleUploadedFile(name, content.encode("utf-8"), content_type="text/plain")
+
+
+class HealthTests(SimpleTestCase):
+    def test_health_needs_no_login(self):
+        response = HealthView.as_view()(RequestFactory().get("/api/health/"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data, {"status": "ok"})
 
 
 class ConversationImportTests(SimpleTestCase):

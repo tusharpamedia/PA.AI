@@ -1,12 +1,12 @@
 # Render's free plan stops the site after about 15 minutes with no visitors.
-# This runs every 10 minutes and opens the sign-in check, which starts both
-# the website and the API, so a person signing in does not have to wait.
+# GitHub can run this at most every 5 minutes. That is often enough to keep
+# both services awake. A call from inside the sleeping server cannot wake it.
 
 name: Keep the desk awake
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
 
 permissions: {}
@@ -20,7 +20,7 @@ jobs:
         run: |
           set -eu
           curl --retry 3 --retry-delay 5 --retry-all-errors --max-time 90 -fsS -o /dev/null \
-            "https://pa-ai-web.onrender.com/api/auth/csrf" &
+            "https://pa-ai-web.onrender.com/api/health" &
           curl --retry 3 --retry-delay 5 --retry-all-errors --max-time 90 -fsS -o /dev/null \
-            "https://pa-ai-5ohf.onrender.com/api/auth/csrf/" &
+            "https://pa-ai-5ohf.onrender.com/api/health/" &
           wait

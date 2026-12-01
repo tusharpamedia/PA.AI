@@ -62,6 +62,14 @@ class PageMixin:
         return paginator.get_paginated_response(serializer.data)
 
 
+class HealthView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        return Response({"status": "ok"})
+
+
 class CsrfView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
