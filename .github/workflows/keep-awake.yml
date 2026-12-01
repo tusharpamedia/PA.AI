@@ -1,0 +1,26 @@
+# Render's free plan stops the site after about 15 minutes with no visitors.
+# This runs every 10 minutes and opens the sign-in check, which starts both
+# the website and the API, so a person signing in does not have to wait.
+
+name: Keep the desk awake
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Wake the website and the API
+        run: |
+          set -eu
+          curl --retry 3 --retry-delay 5 --retry-all-errors --max-time 90 -fsS -o /dev/null \
+            "https://pa-ai-web.onrender.com/api/auth/csrf" &
+          curl --retry 3 --retry-delay 5 --retry-all-errors --max-time 90 -fsS -o /dev/null \
+            "https://pa-ai-5ohf.onrender.com/api/auth/csrf/" &
+          wait
